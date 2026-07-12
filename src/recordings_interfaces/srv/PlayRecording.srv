@@ -1,0 +1,5 @@
+string move_name
+float64 speed    # playback speed multiplier (0.0 or 1.0 = normal, 2.0 = 2× faster)
+---
+bool success
+string message

@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//home/ilaphir/.ros/log/2026-06-11-23-08-34-054659-IyadsLaptop-4187/**)",
+      "Bash(ulimit -c)",
+      "Read(//proc/sys/kernel/**)",
+      "Read(//usr/share/vulkan/icd.d/**)",
+      "Read(//usr/lib/x86_64-linux-gnu/**)"
+    ]
+  }
+}

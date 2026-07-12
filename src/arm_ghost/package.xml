@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>arm_ghost</name>
+  <version>0.1.0</version>
+  <description>
+    Ghost overlay display: a second, semi-transparent robot model driven by
+    /joint_commands, rendered on top of the real model (driven by
+    /joint_states) so commanded vs. actual motion can be compared in RViz.
+    Additive only — nothing in the other arm packages is touched.
+  </description>
+  <maintainer email="2003iyad@gmail.com">ilaphir</maintainer>
+  <license>MIT</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+
+  <exec_depend>arm_description</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

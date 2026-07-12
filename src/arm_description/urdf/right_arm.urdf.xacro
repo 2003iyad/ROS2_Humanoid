@@ -1,0 +1,472 @@
+<?xml version="1.0"?>
+  <!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+      Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+      For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+  <robot
+    name="right_arm_with_torso">
+
+    <!-- Fixed world frame: root of the model. The torso yaw joint and the
+         table both attach here, so the table stays put while the torso turns. -->
+    <link name="world" />
+
+    <!-- Torso yaw: rotates the whole torso (and the arm mounted on it) about Z -->
+    <joint name="torso_joint" type="revolute">
+      <parent link="world" />
+      <child link="torso_link" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <axis xyz="0 0 1" />
+      <limit
+        lower="-1.57"
+        upper="1.57"
+        effort="20"
+        velocity="1" />
+    </joint>
+
+    <!-- Bar table in front of the robot's face (world +X, REP-103 forward).
+         Note: the arm's reach/workspace side is -Y (see arm_ik), so this is the
+         visual "front" rather than the arm's working side.
+         Top surface at z=0.25, below the arm's working height (~0.4-0.6 m). -->
+    <joint name="world_to_table" type="fixed">
+      <parent link="world" />
+      <child link="table_link" />
+      <origin xyz="0.55 0 0" rpy="0 0 -1.5708" />
+    </joint>
+
+    <link name="table_link">
+      <inertial>
+        <origin xyz="0 0 0.235" rpy="0 0 0" />
+        <mass value="10.0" />
+        <inertia
+          ixx="0.3" ixy="0" ixz="0"
+          iyy="0.6" iyz="0" izz="0.8" />
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0.235" rpy="0 0 0" />
+        <geometry>
+          <box size="0.80 0.50 0.03" />
+        </geometry>
+        <material name="table_top_material">
+          <color rgba="0.55 0.35 0.18 1.0" />
+        </material>
+      </visual>
+      <visual>
+        <origin xyz="0.365 -0.215 0.11" rpy="0 0 0" />
+        <geometry>
+          <box size="0.04 0.04 0.22" />
+        </geometry>
+        <material name="table_leg_material">
+          <color rgba="0.35 0.22 0.10 1.0" />
+        </material>
+      </visual>
+      <visual>
+        <origin xyz="-0.365 -0.215 0.11" rpy="0 0 0" />
+        <geometry>
+          <box size="0.04 0.04 0.22" />
+        </geometry>
+        <material name="table_leg_material" />
+      </visual>
+      <visual>
+        <origin xyz="0.365 0.215 0.11" rpy="0 0 0" />
+        <geometry>
+          <box size="0.04 0.04 0.22" />
+        </geometry>
+        <material name="table_leg_material" />
+      </visual>
+      <visual>
+        <origin xyz="-0.365 0.215 0.11" rpy="0 0 0" />
+        <geometry>
+          <box size="0.04 0.04 0.22" />
+        </geometry>
+        <material name="table_leg_material" />
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.235" rpy="0 0 0" />
+        <geometry>
+          <box size="0.80 0.50 0.03" />
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- Torso: rectangular frame roughly proportional to a human torso (~450mm tall, 350mm wide, 200mm deep) -->
+    <link name="torso_link">
+      <inertial>
+        <origin xyz="0 0 0.225" rpy="0 0 0" />
+        <mass value="2.0" />
+        <inertia
+          ixx="0.034" ixy="0" ixz="0"
+          iyy="0.051" iyz="0" izz="0.028" />
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0.225" rpy="0 0 0" />
+        <geometry>
+          <box size="0.20 0.35 0.45" />
+        </geometry>
+        <material name="torso_material">
+          <color rgba="0.75 0.75 0.75 0.85" />
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.225" rpy="0 0 0" />
+        <geometry>
+          <box size="0.20 0.35 0.45" />
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- Fixed joint anchoring the arm base to the top-right of the torso -->
+    <joint name="torso_to_arm" type="fixed">
+      <parent link="torso_link" />
+      <child link="base_link" />
+      <!-- Offset: right side (−Y in torso frame), top of torso (Z=0.45) -->
+      <origin xyz="0 -0.175 0.45" rpy="0 0 3.14159" />
+    </joint>
+
+    <link
+      name="base_link">
+      <inertial>
+        <origin
+          xyz="0.049069 0.017859 -0.024669"
+          rpy="0 0 0" />
+        <mass
+          value="0.12224" />
+        <inertia
+          ixx="2.339E-05"
+          ixy="3.4664E-09"
+          ixz="1.1722E-08"
+          iyy="6.4099E-05"
+          iyz="-1.4199E-06"
+          izz="6.5758E-05" />
+      </inertial>
+      <visual>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/base_link.STL" />
+        </geometry>
+        <material
+          name="">
+          <color
+            rgba="0.61569 0.81176 0.92941 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/base_link_collision.STL" />
+        </geometry>
+      </collision>
+    </link>
+    <link
+      name="shoulder_link_1">
+      <inertial>
+        <origin
+          xyz="0.0077052 -0.015928 6.3327E-07"
+          rpy="0 0 0" />
+        <mass
+          value="0.024804" />
+        <inertia
+          ixx="6.6051E-06"
+          ixy="9.8481E-07"
+          ixz="1.1629E-10"
+          iyy="1.6756E-05"
+          iyz="-2.1093E-10"
+          izz="1.9612E-05" />
+      </inertial>
+      <visual>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/shoulder_link_1.STL" />
+        </geometry>
+        <material
+          name="">
+          <color
+            rgba="0.61569 0.81176 0.92941 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/shoulder_link_1_collision.STL" />
+        </geometry>
+      </collision>
+    </link>
+    <joint
+      name="joint1"
+      type="revolute">
+      <origin
+        xyz="0.03375 0.0514 0.02075"
+        rpy="3.1416 0 0" />
+      <parent
+        link="base_link" />
+      <child
+        link="shoulder_link_1" />
+      <axis
+        xyz="0 -1 0" />
+      <limit
+        lower="-3.14"
+        upper="3.14"
+        effort="7"
+        velocity="1" />
+    </joint>
+    <link
+      name="shoulder_link_2">
+      <inertial>
+        <origin
+          xyz="-4.2129E-05 -0.040417 0.0054581"
+          rpy="0 0 0" />
+        <mass
+          value="0.20411" />
+        <inertia
+          ixx="0.00010469"
+          ixy="1.298E-08"
+          ixz="-4.6187E-08"
+          iyy="9.1055E-05"
+          iyz="1.2872E-06"
+          izz="6.5154E-05" />
+      </inertial>
+      <visual>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/shoulder_link_2.STL" />
+        </geometry>
+        <material
+          name="">
+          <color
+            rgba="0.79216 0.81961 0.93333 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/shoulder_link_2_collision.STL" />
+        </geometry>
+      </collision>
+    </link>
+    <joint
+      name="joint2"
+      type="revolute">
+      <origin
+        xyz="0 -0.02975 0"
+        rpy="0 -1.5708 0" />
+      <parent
+        link="shoulder_link_1" />
+      <child
+        link="shoulder_link_2" />
+      <axis
+        xyz="0 0 1" />
+      <limit
+        lower="-1.57"
+        upper="1.57"
+        effort="7"
+        velocity="1" />
+    </joint>
+    <link
+      name="upper_arm_link">
+      <inertial>
+        <origin
+          xyz="0.00034367 6.8268E-07 -0.11553"
+          rpy="0 0 0" />
+        <mass
+          value="0.1564" />
+        <inertia
+          ixx="9.9171E-05"
+          ixy="-6.6264E-10"
+          ixz="-5.4404E-07"
+          iyy="0.00010314"
+          iyz="3.4457E-10"
+          izz="3.9389E-05" />
+      </inertial>
+      <visual>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/upper_arm_link.STL" />
+        </geometry>
+        <material
+          name="">
+          <color
+            rgba="0.61569 0.81176 0.92941 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/upper_arm_link_collision.STL" />
+        </geometry>
+      </collision>
+    </link>
+    <joint
+      name="joint3"
+      type="revolute">
+      <origin
+        xyz="-0.0001004 -0.09175 -2.443E-05"
+        rpy="-1.5708 -1.5708 0" />
+      <parent
+        link="shoulder_link_2" />
+      <child
+        link="upper_arm_link" />
+      <axis
+        xyz="0 0 1" />
+      <limit
+        lower="-3.14"
+        upper="3.14"
+        effort="4"
+        velocity="1" />
+    </joint>
+    <link
+      name="lower_arm_link">
+      <inertial>
+        <origin
+          xyz="0.005028 -0.00059132 -0.14092"
+          rpy="0 0 0" />
+        <mass
+          value="0.16249" />
+        <inertia
+          ixx="0.00016167"
+          ixy="1.2132E-09"
+          ixz="4.5298E-07"
+          iyy="0.00016003"
+          iyz="-8.7816E-07"
+          izz="4.421E-05" />
+      </inertial>
+      <visual>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/lower_arm_link.STL" />
+        </geometry>
+        <material
+          name="">
+          <color
+            rgba="0.61569 0.81176 0.92941 1" />
+        </material>
+      </visual>
+      <collision>
+        <origin
+          xyz="0 0 0"
+          rpy="0 0 0" />
+        <geometry>
+          <mesh
+            filename="package://arm_description/meshes/lower_arm_link_collision.STL" />
+        </geometry>
+      </collision>
+    </link>
+    <joint
+      name="joint4"
+      type="revolute">
+      <!-- keep in sync with JOINTS in arm_ik/ik_solver.py -->
+      <origin
+        xyz="0 -1.7141E-05 -0.17325"
+        rpy="0 0 1.5708" />
+      <parent
+        link="upper_arm_link" />
+      <child
+        link="lower_arm_link" />
+      <axis
+        xyz="0 1 0" />
+      <limit
+        lower="-1.57"
+        upper="1.57"
+        effort="4"
+        velocity="1" />
+    </joint>
+    <!-- Wrist Joint 1 (joint5) - Rotation around Z -->
+<joint name="joint5" type="revolute">
+  <origin xyz="0 0 -0.2" rpy="0 0 0" />
+  <parent link="lower_arm_link" />
+  <child link="wrist_link_1" />
+  <axis xyz="0 0 1" />
+  <limit
+    lower="-3.14"
+    upper="3.14"
+    effort="2"
+    velocity="1" />
+</joint>
+
+<link name="wrist_link_1">
+  <inertial>
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <mass value="0.01" />
+    <inertia
+      ixx="1.0E-06" ixy="0" ixz="0"
+      iyy="1.0E-06" iyz="0" izz="1.0E-06" />
+  </inertial>
+  <visual>
+        <origin xyz="0 0 -0.025" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="0.025" length="0.05"/>
+        </geometry>
+        <material name="wrist_material">
+          <color rgba="0.8 0.3 0.3 1.0"/>
+        </material>
+      </visual>
+      
+</link>
+
+<!-- Wrist Joint 2 (joint6) - Rotation around X or Y (perpendicular to joint5) -->
+<joint name="joint6" type="revolute">
+  <origin xyz="0 0 -0.05" rpy="0 0 0" />
+  <parent link="wrist_link_1" />
+  <child link="wrist_link_2" />
+  <axis xyz="0 1 0" />  <!-- Perpendicular axis for full orientation -->
+  <limit
+    lower="-3.14"
+    upper="3.14"
+    effort="2"
+    velocity="1" />
+</joint>
+
+<link name="wrist_link_2">
+  <inertial>
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <mass value="0.01" />
+    <inertia
+      ixx="1.0E-06" ixy="0" ixz="0"
+      iyy="1.0E-06" iyz="0" izz="1.0E-06" />
+  </inertial>
+  <visual>
+        <origin xyz="0 0 -0.025" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="0.022" length="0.05"/>
+        </geometry>
+        <material name="wrist_material_2">
+          <color rgba="0.3 0.8 0.3 1.0"/>
+        </material>
+      </visual>
+      
+</link>
+
+<!-- Update end_effector_joint -->
+<joint name="end_effector_joint" type="fixed">
+  <parent link="wrist_link_2"/>
+  <child link="end_effector_link"/>
+  <origin xyz="0 0 -0.05" rpy="0 0 0"/>
+</joint>
+
+<link name="end_effector_link"/>
+  
+  </robot>
