@@ -108,6 +108,31 @@ Read the raw tick counts with `servo_monitor` at the 0° pose to fix one — it
 imports the driver's calibration table, so the angle it prints is the angle
 `/joint_states` will report.
 
+### 5. Record and play back a move
+
+The Tk panel that comes up with the bringup is the whole workflow — teach the
+arm a motion by hand, then replay it.
+
+**To record:**
+
+1. Type a name for the move in the entry box at the top.
+2. Click **● Record**. Torque drops so you can move the arm —
+   **support it before you click, it will go limp.**
+3. Move the arm through the motion you want.
+4. Click **■ Stop Rec**. Torque comes back on and the move appears in the list.
+
+**To play it back:** select the move in the list and click **▶ Play**. Torque is
+switched on for you first, with a short grace period so the servos are holding
+before the first setpoint arrives.
+
+**Ignore ▶ Play+Log and 📉 Output for now** — those capture and draw a run for
+diagnosing playback quality, and the capture makes the motion slightly less
+smooth. Plain **▶ Play** is the clean path.
+
+If playback is faster or harsher than you want, set **Max velocity** to around
+`120` deg/s and click Set. That publishes to `/set_velocity`, capping how hard
+the servos chase each setpoint. `0` means no limit.
+
 ## Node architecture
 
 Everything flows one way through two topics — nobody but the driver touches USB:
