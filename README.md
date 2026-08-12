@@ -240,5 +240,37 @@ plausible. Verify against each model's e-Manual before trusting absolute values.
   costs you the plot buttons rather than the GUI)
 - `dynamixel-sdk` (only for real hardware — without it the driver runs dry-run)
 
-> Note for WSL2/WSLg users: RViz is launched with `LIBGL_ALWAYS_SOFTWARE=1`
-> (the d3d12 GL driver segfaults rviz2); hardware access uses `usbipd`.
+## WSL2 setup
+
+RViz is launched with `LIBGL_ALWAYS_SOFTWARE=1` — the d3d12 GL driver segfaults
+rviz2 under WSLg.
+
+WSL2 can't see USB devices on its own, so the U2D2 has to be handed over from
+Windows with [`usbipd-win`](https://github.com/dorssel/usbipd-win) before
+`/dev/ttyUSB0` exists. Do these in an **Admin PowerShell** on Windows:
+
+1. List devices, find the U2D2 / USB Serial:
+   ```powershell
+   usbipd list
+   ```
+   Look for something like *USB Serial Converter* / *FTDI* and note its BUSID
+   (e.g. `2-4`).
+
+2. Bind it (one-time per device, needs admin):
+   ```powershell
+   usbipd bind --busid 2-4
+   ```
+
+3. Attach it to WSL:
+   ```powershell
+   usbipd attach --wsl --busid 2-4
+   ```
+
+Then check it landed, in WSL:
+```bash
+ls -l /dev/ttyUSB0
+```
+
+Step 3 has to be repeated after every reboot, and after any unplug — the bind in
+step 2 persists, the attach does not. If `arm_driver` reports the port is
+missing, this is almost always why.
