@@ -87,19 +87,19 @@
       </collision>
     </link>
 
-    <!-- Torso: rectangular frame roughly proportional to a human torso (~450mm tall, 350mm wide, 200mm deep) -->
+    <!-- Torso: rectangular frame roughly proportional to a human torso (~450mm tall, 282mm wide, 200mm deep) -->
     <link name="torso_link">
       <inertial>
         <origin xyz="0 0 0.225" rpy="0 0 0" />
         <mass value="2.0" />
         <inertia
-          ixx="0.034" ixy="0" ixz="0"
-          iyy="0.051" iyz="0" izz="0.028" />
+          ixx="0.047" ixy="0" ixz="0"
+          iyy="0.040" iyz="0" izz="0.020" />
       </inertial>
       <visual>
         <origin xyz="0 0 0.225" rpy="0 0 0" />
         <geometry>
-          <box size="0.20 0.35 0.45" />
+          <box size="0.20 0.282 0.45" />
         </geometry>
         <material name="torso_material">
           <color rgba="0.75 0.75 0.75 0.85" />
@@ -108,7 +108,100 @@
       <collision>
         <origin xyz="0 0 0.225" rpy="0 0 0" />
         <geometry>
-          <box size="0.20 0.35 0.45" />
+          <box size="0.20 0.282 0.45" />
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- ── Neck + head ─────────────────────────────────────────────────────
+         Mounted on top of the torso (the torso box spans z=0…0.45), so the
+         head yaws with the torso as well as on its own neck.
+         Pan-then-tilt order: yaw (neck_joint2) is the LOWER joint and pitch
+         (neck_joint1) sits above it, so looking left/right stays level no
+         matter how far the head is tilted.
+         The robot faces +X (the bar table is at world +X); the arm's reach
+         side is -Y. Neither neck axis has a servo yet — arm_driver and
+         fake_driver publish both as a constant 0, the same as joint5/joint6. -->
+
+    <!-- Neck yaw (pan): left/right. +ve turns the face toward +Y. -->
+    <joint name="neck_joint2" type="revolute">
+      <parent link="torso_link" />
+      <child link="neck_link" />
+      <origin xyz="0 0 0.45" rpy="0 0 0" />
+      <axis xyz="0 0 1" />
+      <limit
+        lower="-1.57"
+        upper="1.57"
+        effort="3"
+        velocity="1" />
+    </joint>
+
+    <!-- Neck column: 90mm tall, from the torso top up to the pitch axis. -->
+    <link name="neck_link">
+      <inertial>
+        <origin xyz="0 0 0.045" rpy="0 0 0" />
+        <mass value="0.15" />
+        <inertia
+          ixx="1.47E-04" ixy="0" ixz="0"
+          iyy="1.47E-04" iyz="0" izz="9.19E-05" />
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0.045" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="0.035" length="0.09" />
+        </geometry>
+        <material name="neck_material">
+          <color rgba="0.45 0.45 0.48 1.0" />
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.045" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="0.035" length="0.09" />
+        </geometry>
+      </collision>
+    </link>
+
+    <!-- Neck pitch (tilt): up/down. Right-hand rule about +Y swings the face
+         (+X) toward -Z, so POSITIVE = looking down. Range is -60°(up)…+45°(down). -->
+    <joint name="neck_joint1" type="revolute">
+      <parent link="neck_link" />
+      <child link="head_link" />
+      <origin xyz="0 0 0.09" rpy="0 0 0" />
+      <axis xyz="0 1 0" />
+      <limit
+        lower="-1.05"
+        upper="0.79"
+        effort="3"
+        velocity="1" />
+    </joint>
+
+    <!-- Head: 130mm deep × 115mm wide × 150mm tall, roughly in proportion to
+         the 450mm torso. The pitch axis passes through the base of the skull,
+         so the box hangs 15mm below the joint. Plain box — the face is the +X
+         side, but nothing marks it, so use the RViz TF axes to read the gaze
+         direction. -->
+    <link name="head_link">
+      <inertial>
+        <origin xyz="0 0 0.06" rpy="0 0 0" />
+        <mass value="0.35" />
+        <inertia
+          ixx="1.04E-03" ixy="0" ixz="0"
+          iyy="1.15E-03" iyz="0" izz="8.79E-04" />
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0.06" rpy="0 0 0" />
+        <geometry>
+          <box size="0.13 0.115 0.15" />
+        </geometry>
+        <material name="head_material">
+          <color rgba="0.75 0.75 0.75 0.9" />
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0.06" rpy="0 0 0" />
+        <geometry>
+          <box size="0.13 0.115 0.15" />
         </geometry>
       </collision>
     </link>
@@ -117,8 +210,11 @@
     <joint name="torso_to_arm" type="fixed">
       <parent link="torso_link" />
       <child link="base_link" />
-      <!-- Offset: right side (−Y in torso frame), top of torso (Z=0.45) -->
-      <origin xyz="0 -0.175 0.45" rpy="0 0 3.14159" />
+      <!-- Offset: right side (−Y in torso frame), 5.1cm inboard of the torso
+           edge (half-width 0.141), 3cm forward (+X), top of torso (Z=0.45).
+           Base plate extends 5.37cm outward (−Y) from this point.
+           Keep in sync with the joint1 'pre' transform in arm_ik/ik_solver.py -->
+      <origin xyz="0.03 -0.09 0.45" rpy="0 0 3.14159" />
     </joint>
 
     <link

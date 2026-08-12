@@ -8,8 +8,11 @@
 
   <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>arm_description</exec_depend>
-  <exec_depend>arm_ik</exec_depend>
-  <exec_depend>arm_teleop</exec_depend>
+  <exec_depend>arm_ghost</exec_depend>
+  <exec_depend>arm_hardware</exec_depend>
+  <exec_depend>arm_debug</exec_depend>
+  <exec_depend>traj2</exec_depend>
+  <exec_depend>recordings</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>

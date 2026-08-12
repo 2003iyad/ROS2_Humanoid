@@ -30,7 +30,7 @@ JOINTS = [
     # torso yaw: world → torso_link
     {'xyz': [0,           0,          0        ], 'rpy': [0,         0,          0        ], 'axis': [0,  0, 1]},
     # joint1 — 'pre' is the fixed torso_to_arm mount (torso_link → base_link)
-    {'pre': ([0, -0.175, 0.45], [0, 0, np.pi]),
+    {'pre': ([0.03, -0.09, 0.45], [0, 0, np.pi]),
      'xyz': [0.03375,     0.0514,    0.02075 ], 'rpy': [np.pi,     0,          0        ], 'axis': [0, -1, 0]},
     {'xyz': [0,          -0.02975,   0        ], 'rpy': [0,        -np.pi/2,    0        ], 'axis': [0,  0, 1]},
     {'xyz': [-0.0001004, -0.09175,  -2.443e-5 ], 'rpy': [-np.pi/2, -np.pi/2,   0        ], 'axis': [0,  0, 1]},
@@ -45,10 +45,10 @@ EE_OFFSET = {'xyz': [0, 0, -0.05], 'rpy': [0, 0, 0]}
 
 JOINT_LIMITS = np.array([
     [-1.57,  1.57],   # torso_joint
-    [-3.14,  3.14],   # joint1
+    [-2.0,   2.0],    # joint1
     [-1.57,  1.57],   # joint2
-    [-3.14,  3.14],   # joint3
-    [-1.57,  1.57],   # joint4
+    [ 0.0,   3.14],   # joint3
+    [ 0.0,   1.57],   # joint4
     [-3.14,  3.14],   # joint5
     [np.radians(-70), np.radians(70)],   # joint6 (final wrist): ±70° side-to-side from 0
 ])

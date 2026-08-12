@@ -1,10 +1,20 @@
 """
 Terminal node: type an x y z coordinate, the IK solver finds the joint angles,
-and the arm moves there smoothly using cubic (smoothstep) interpolation.
+and the arm moves there on a minimum-jerk (quintic) profile, at a duration
+raised as needed to stay inside the joints' speed limits.
 
 Run this instead of (not alongside) joint_input_node — both publish commands to
 /joint_commands. It subscribes to /joint_states (the driver's encoder feedback)
 to seed IK from where the arm actually is.
+
+Command vs. actual are kept in SEPARATE variables on purpose:
+  _command_joints — what we publish; driven only by the trajectory, then held
+                    at the goal. The physical arm lags it, and that's fine.
+  _actual_joints  — the arm's real position from /joint_states; used ONLY to
+                    seed IK and to report position. Never published.
+If the two ever share one variable, feedback leaks into the command the moment a
+trajectory ends and the arm freezes short of the target. The `s` (sync) command
+snaps _command_joints back onto _actual_joints when you want to re-align.
 """
 
 import threading
@@ -14,11 +24,11 @@ from sensor_msgs.msg import JointState
 import numpy as np
 
 from arm_ik.ik_solver   import solve_ik, forward_kinematics
-from arm_ik.trajectory  import Trajectory
+from arm_ik.trajectory  import Trajectory, min_duration
 
 
 JOINT_NAMES  = ['torso_joint', 'joint1', 'joint2', 'joint3', 'joint4', 'joint5', 'joint6']
-DT           = 1.0 / 20.0   # 20 Hz
+DT           = 1.0 / 50.0   # 50 Hz
 DEFAULT_TIME = 2.0           # seconds
 
 
@@ -31,8 +41,11 @@ class CoordInputNode(Node):
         self.subscription = self.create_subscription(
             JointState, '/joint_states', self._joint_state_cb, 10)
 
-        self.current_joints = np.zeros(7)
-        self.traj           = Trajectory()
+        # Two roles, two variables (see module docstring).
+        self._actual_joints  = np.zeros(7)   # from /joint_states; IK seed only
+        self._command_joints = np.zeros(7)   # what we publish; trajectory-driven
+        self._have_feedback  = False         # seed command from actual on 1st read
+        self.traj            = Trajectory()
 
         self.timer = self.create_timer(DT, self._tick)
 
@@ -45,19 +58,34 @@ class CoordInputNode(Node):
         pos_map = dict(zip(msg.name, msg.position))
         for i, name in enumerate(JOINT_NAMES):
             if name in pos_map:
-                self.current_joints[i] = pos_map[name]
+                self._actual_joints[i] = pos_map[name]
+        if not self._have_feedback:
+            # first real reading — align the command to reality so the timer's
+            # first publish doesn't yank the arm from wherever it is to zero.
+            self._command_joints = self._actual_joints.copy()
+            self._have_feedback  = True
 
     def _tick(self):
+        if not self._have_feedback:
+            return                       # nothing sensible to command yet
         if self.traj.active:
             self.traj.step(DT)
-            self.current_joints = self.traj.position.copy()
+            self._command_joints = self.traj.position.copy()
+        # When idle, _command_joints simply holds the last goal and we keep
+        # republishing it — feedback never touches it, so the arm is free to
+        # keep closing the gap to the target.
         self._publish()
+
+    def _sync_to_actual(self):
+        """Snap the command onto the arm's real position and cancel any motion."""
+        self.traj.stop()
+        self._command_joints = self._actual_joints.copy()
 
     def _publish(self):
         msg             = JointState()
         msg.header.stamp = self.get_clock().now().to_msg()
         msg.name        = JOINT_NAMES
-        msg.position    = self.current_joints.tolist()
+        msg.position    = self._command_joints.tolist()
         self.publisher.publish(msg)
 
     # ── Input loop (runs in its own thread) ──────────────────────────────────
@@ -83,8 +111,13 @@ class CoordInputNode(Node):
                 self._print_help()
                 continue
 
+            if raw in ('s', 'sync'):
+                self._sync_to_actual()
+                print('Command synced to the arm\'s actual position.')
+                continue
+
             if raw == 'p':
-                T = forward_kinematics(self.current_joints)
+                T = forward_kinematics(self._actual_joints)
                 p = T[:3, 3]
                 print(f'EE position: x={p[0]:.4f}  y={p[1]:.4f}  z={p[2]:.4f}')
                 continue
@@ -111,12 +144,22 @@ class CoordInputNode(Node):
                 target,
                 wrist_angle_deg=wrist_angle,
                 elbow=elbow_opt,
-                q_init=self.current_joints.copy(),
+                q_init=self._actual_joints.copy(),
             )
             print(ik_msg)
 
             if success:
-                self.traj.start(self.current_joints.copy(), q_sol, move_time)
+                # interpolate from where we're currently commanding (a settled
+                # command == actual); use `s` first if you moved the arm by hand.
+                q_now = self._command_joints.copy()
+                # move_time is a request: raise it if the servos couldn't
+                # actually deliver it (see trajectory.min_duration).
+                need = min_duration(q_now, q_sol)
+                if need > move_time:
+                    print(f'Speed-limited: {move_time:.1f} s would exceed a '
+                          f'joint\'s speed limit — stretched to {need:.1f} s.')
+                    move_time = need
+                self.traj.start(q_now, q_sol, move_time)
                 print(f'Moving over {move_time:.1f} s ...')
             else:
                 print('Target may be out of reach. Arm position unchanged.')
@@ -133,7 +176,9 @@ class CoordInputNode(Node):
         print('                   2 = elbow front            3 = elbow back')
         print('  time_s         — seconds for the arm to complete the move')
         print('                   default: 2.0')
-        print('Commands: h=help  p=current position  q=quit')
+        print('Commands: h=help  p=current position  s=sync command to actual  q=quit')
+        print('  s / sync       — cancel any motion and snap the command onto the')
+        print('                   arm\'s real position (use after moving it by hand)')
         print('Example (above the table):  0.0 -0.55 0.45 45 0 3.0\n')
 
 

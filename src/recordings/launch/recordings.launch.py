@@ -32,7 +32,12 @@ def generate_launch_description():
             name='player_node',
             parameters=[{
                 'save_dir':        save_dir,
-                'playback_hz':     50.0,
+                # 100 Hz since the bus went to 1 Mbps: it matches arm_driver's
+                # feedback rate 1:1, so each published setpoint lines up with a
+                # measurement instead of falling between two. At 57600 the bus
+                # couldn't carry it — a read+write cycle was ~30 ms of wire
+                # time — which is why this sat at 50.
+                'playback_hz':     100.0,
                 'vel_limit_degps': 0.0,   # 0 = leave servo profile velocity as-is
             }],
             output='screen',

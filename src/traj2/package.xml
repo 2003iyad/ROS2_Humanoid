@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>traj2</name>
+  <version>0.1.0</version>
+  <description>Top-down approach commander: moves via a midpoint above the target,
+               then straight down onto it (reuses arm_ik's IK solver)</description>
+  <maintainer email="student@example.com">student</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <!-- reuses the calibrated IK solver + Trajectory from arm_ik (single source
+       of the arm geometry — do NOT fork ik_solver.py in here) -->
+  <exec_depend>arm_ik</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

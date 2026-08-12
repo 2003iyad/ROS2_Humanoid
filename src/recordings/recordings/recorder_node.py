@@ -34,7 +34,7 @@ from std_srvs.srv import Trigger
 
 from recordings_interfaces.srv import DeleteRecording, StartRecording
 
-JOINT_NAMES = ['joint1', 'joint2', 'joint3', 'joint4', 'joint5', 'joint6']
+JOINT_NAMES = ['torso_joint', 'joint1', 'joint2', 'joint3', 'joint4', 'joint5', 'joint6']
 
 # /joint_states already uses joint names; map is a harmless identity fallback
 SERVO_NAME_MAP = {}

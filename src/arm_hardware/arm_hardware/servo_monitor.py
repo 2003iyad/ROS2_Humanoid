@@ -8,12 +8,17 @@ All servos use Protocol 2.0 firmware.
   ID 4 — elbow           (MX-64AR)
   ID 5 — torso           (torso yaw, 5:1 gear — printed angle is joint angle)
 
-Angles are shown as offset from centre (2048 ticks = 0°), so neutral = 0.
+Angles are offsets from each joint's calibrated neutral, so the 0° pose prints
+as 0. The calibration itself is imported from arm_driver rather than copied —
+this file's private copy had drifted out of sync with the driver's (a stale
+joint4), which makes the monitor lie about exactly the thing it exists to check.
 """
 
 import math
 import rclpy
 from rclpy.node import Node
+
+from arm_hardware.arm_driver import SERVOS, TICKS_PER_REV
 
 try:
     from dynamixel_sdk import (
@@ -24,21 +29,17 @@ except ImportError:
     _SDK_AVAILABLE = False
 
 
-SERVOS = [
-    {'id': 1, 'name': 'upper_shoulder', 'neutral': 3352, 'invert': False},
-    {'id': 2, 'name': 'mid_shoulder',   'neutral': 6900, 'invert': False},  # multi-turn: raw ticks read at 0° pose
-    {'id': 3, 'name': 'lower_shoulder', 'neutral': 1993, 'invert': True},
-    {'id': 4, 'name': 'elbow',          'neutral': 2082, 'invert': False},
-    # TODO CALIBRATE: placeholder neutral — read [ticks: ...] at the 0° pose
-    # and copy the value here and into arm_driver's SERVOS table.
-    # ratio: 5:1 gear — servo turns 5× per torso turn (4096*5 ticks/joint rev).
-    {'id': 5, 'name': 'torso',          'neutral': 2048, 'invert': True, 'ratio': 5},
-]
+LINK_NAMES = {
+    'joint1': 'upper_shoulder',
+    'joint2': 'mid_shoulder',
+    'joint3': 'lower_shoulder',
+    'joint4': 'elbow',
+    'torso_joint': 'torso',
+}
 
 PROTOCOL_VERSION   = 2.0
 ADDR_PRESENT_POS   = 132
 LEN_PRESENT_POS    = 4
-TICKS_PER_REV      = 4096
 
 
 def to_signed32(val: int) -> int:
@@ -50,10 +51,19 @@ def to_signed32(val: int) -> int:
     return val
 
 
-def ticks_to_deg(ticks: int, neutral: int, invert: bool, ratio: int = 1) -> float:
-    """ratio = servo revs per joint rev (gear reduction between servo and joint)."""
-    direction = -1 if invert else 1
-    return direction * (ticks - neutral) * 360.0 / (TICKS_PER_REV * ratio)
+def ticks_to_deg(ticks: int, s: dict) -> float:
+    """Degrees from neutral for one servo entry of arm_driver's SERVOS table.
+
+    rev_wrap joints travel well under ±180°, and their multi-turn counter can
+    come back a whole revolution off after a power-cycle, so fold the reading
+    into the revolution nearest the neutral — same rule the driver applies at
+    startup, so the printed angle matches what /joint_states will say.
+    """
+    delta = ticks - s['neutral']
+    if s.get('rev_wrap'):
+        delta -= round(delta / TICKS_PER_REV) * TICKS_PER_REV
+    direction = -1 if s['invert'] else 1
+    return direction * delta * 360.0 / (TICKS_PER_REV * s.get('ratio', 1))
 
 
 class ServoMonitor(Node):
@@ -62,7 +72,7 @@ class ServoMonitor(Node):
         super().__init__('servo_monitor')
 
         self.declare_parameter('port',     '/dev/ttyUSB0')
-        self.declare_parameter('baudrate', 57600)
+        self.declare_parameter('baudrate', 1000000)   # must match arm_driver
 
         port     = self.get_parameter('port').value
         baudrate = self.get_parameter('baudrate').value
@@ -106,11 +116,11 @@ class ServoMonitor(Node):
             try:
                 model, result, error = self._pkt.ping(self._port_handler, s['id'])
                 if result == COMM_SUCCESS and error == 0:
-                    self.get_logger().info(f"  ID {s['id']} ({s['name']}) reachable — model {model}")
+                    self.get_logger().info(f"  ID {s['id']} ({LINK_NAMES[s['joint']]}) reachable — model {model}")
                 else:
-                    self.get_logger().warn(f"  ID {s['id']} ({s['name']}) NOT reachable (comm={result}, err={error})")
+                    self.get_logger().warn(f"  ID {s['id']} ({LINK_NAMES[s['joint']]}) NOT reachable (comm={result}, err={error})")
             except Exception as e:
-                self.get_logger().warn(f"  ID {s['id']} ({s['name']}) ping failed: {e}")
+                self.get_logger().warn(f"  ID {s['id']} ({LINK_NAMES[s['joint']]}) ping failed: {e}")
 
     def _read_and_print(self):
         if not self._connected:
@@ -126,13 +136,13 @@ class ServoMonitor(Node):
         for s in SERVOS:
             sid = s['id']
             if not self._gsr.isAvailable(sid, ADDR_PRESENT_POS, LEN_PRESENT_POS):
-                print(f'  [{sid}] {s["name"]:15s}  READ ERROR')
+                print(f'  [{sid}] {LINK_NAMES[s["joint"]]:15s}  READ ERROR')
                 continue
 
             ticks = to_signed32(self._gsr.getData(sid, ADDR_PRESENT_POS, LEN_PRESENT_POS))
-            deg   = ticks_to_deg(ticks, s['neutral'], s['invert'], s.get('ratio', 1))
+            deg   = ticks_to_deg(ticks, s)
             rad   = math.radians(deg)
-            print(f'  [{sid}] {s["name"]:15s}  {deg:+8.2f} deg  ({rad:+.4f} rad)  [ticks: {ticks}]')
+            print(f'  [{sid}] {LINK_NAMES[s["joint"]]:15s}  {deg:+8.2f} deg  ({rad:+.4f} rad)  [ticks: {ticks}]')
 
     def destroy_node(self):
         if self._port_handler:

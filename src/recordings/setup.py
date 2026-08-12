@@ -18,6 +18,8 @@ setup(
             'recorder = recordings.recorder_node:main',
             'player   = recordings.player_node:main',
             'gui      = recordings.gui_node:main',
+            'plotter  = recordings.plot_node:main',
+            'runplot  = recordings.run_plot:main',
         ],
     },
 )

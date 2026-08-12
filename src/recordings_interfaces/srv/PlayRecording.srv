@@ -1,5 +1,10 @@
 string move_name
 float64 speed    # playback speed multiplier (0.0 or 1.0 = normal, 2.0 = 2× faster)
+bool capture     # log command + feedback + current to <move>.run.json for the
+                 # Output plot. Defaults FALSE: the capture adds ~100 callbacks/s
+                 # to player_node's single-threaded executor, which makes setpoint
+                 # SPACING less even (same data to the servos, worse timing) and
+                 # that is felt as jitter. Ask for it when diagnosing, not always.
 ---
 bool success
 string message
